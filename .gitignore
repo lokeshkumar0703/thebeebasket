@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+!.env.*.example
+.DS_Store
+*.log
+/apps/api/src/generated/prisma/
+/apps/api/generated/prisma/
+
+# Local agent resources, temporary work, and saved source snapshots
+/.agents/
+/tmp/
+/work/
+/apps/storefront/src/main.tsx.before-beehero
+*.tsbuildinfo
+/output/pdf/*.pdf

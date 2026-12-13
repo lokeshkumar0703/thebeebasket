@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum HoneyCategory {
+  rawHoney         @map("raw-honey")
+  hillHoney        @map("hill-honey")
+  multifloralHoney @map("multifloral-honey")
+  kombuHoney       @map("kombu-honey")
+  naturalHoney     @map("natural-honey")
+  forestHoney      @map("forest-honey")
+  honeyComb        @map("honey-comb")
+}
+
+enum ProductVisibility {
+  draft
+  published
+  archived
+}
+
+enum PackSize {
+  g250 @map("250g")
+  g500 @map("500g")
+  kg1  @map("1kg")
+}
+
+enum InventoryMovementType {
+  stockIn            @map("stock-in")
+  stockOut           @map("stock-out")
+  adjustment
+  reservation
+  reservationRelease @map("reservation-release")
+}
+
+enum AccountType {
+  guest
+  registered
+}
+
+enum OrderStatus {
+  orderPlaced    @map("order-placed")
+  confirmed
+  packed
+  shipped
+  outForDelivery @map("out-for-delivery")
+  delivered
+}
+
+enum PaymentStatus {
+  notConfigured @map("not-configured")
+}
+
+model Product {
+  id                 String               @id
+  name               String               @db.VarChar(120)
+  subtitle           String               @db.VarChar(180)
+  category           HoneyCategory
+  story              String               @db.VarChar(3000)
+  visibility         ProductVisibility    @default(draft)
+  updatedAt          DateTime             @updatedAt @db.Timestamptz(3)
+  variants           ProductVariant[]
+  inventoryMovements InventoryMovement[]
+
+  @@index([category, visibility])
+  @@index([visibility, name])
+}
+
+model ProductVariant {
+  id                String   @id
+  productId         String
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  sku               String   @db.VarChar(60)
+  packSize          PackSize
+  price             Decimal  @db.Decimal(12, 2)
+  mrp               Decimal  @db.Decimal(12, 2)
+  currency          String   @default("INR") @db.Char(3)
+  stockOnHand       Int
+  stockReserved     Int
+  stockAvailable    Int
+  lowStockThreshold Int
+
+  @@unique([productId, packSize])
+  @@index([productId])
+}
+
+model InventoryMovement {
+  id            String                @id
+  productId     String
+  product       Product               @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  variantId     String
+  type          InventoryMovementType
+  quantity      Int
+  previousStock Int
+  newStock      Int
+  reason        String                @db.VarChar(240)
+  actorId       String
+  orderId       String?
+  order         Order?                @relation(fields: [orderId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  createdAt     DateTime              @db.Timestamptz(3)
+
+  @@index([productId, createdAt])
+  @@index([variantId])
+  @@index([orderId])
+}
+
+model Customer {
+  id               String      @id
+  customerKey      String      @unique
+  name             String      @db.VarChar(100)
+  email            String?
+  phone            String?     @db.VarChar(18)
+  accountType      AccountType @default(guest)
+  passwordHash     String?
+  googleSubject    String?     @unique
+  sessionTokenHash String?     @unique
+  sessionExpiresAt DateTime?   @db.Timestamptz(3)
+  createdAt        DateTime    @db.Timestamptz(3)
+  updatedAt        DateTime    @updatedAt @db.Timestamptz(3)
+  orders           Order[]
+
+  @@index([email])
+}
+
+model Order {
+  id                  String             @id
+  orderNumber         String             @unique
+  trackingToken       String             @unique
+  customerId          String
+  customer            Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  customerName        String             @db.VarChar(100)
+  customerEmail       String?
+  customerPhone       String             @db.VarChar(18)
+  shippingLine1       String             @db.VarChar(180)
+  shippingLine2       String?            @db.VarChar(180)
+  shippingCity        String             @db.VarChar(100)
+  shippingState       String             @db.VarChar(100)
+  shippingPostalCode  String             @db.VarChar(10)
+  shippingCountryCode String             @default("IN") @db.Char(2)
+  subtotal            Decimal            @db.Decimal(12, 2)
+  currency            String             @default("INR") @db.Char(3)
+  paymentStatus       PaymentStatus      @default(notConfigured)
+  status              OrderStatus
+  courierName         String?            @db.VarChar(100)
+  trackingNumber      String?            @db.VarChar(100)
+  trackingUrl         String?            @db.VarChar(500)
+  createdAt           DateTime           @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
+  lines               OrderLine[]
+  statusHistory       OrderStatusEvent[]
+  inventoryMovements  InventoryMovement[]
+
+  @@index([customerId, createdAt])
+  @@index([createdAt])
+}
+
+model OrderLine {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  productId   String
+  variantId   String
+  productName String   @db.VarChar(120)
+  sku         String   @db.VarChar(60)
+  packSize    PackSize
+  quantity    Int
+  unitPrice   Decimal  @db.Decimal(12, 2)
+  position    Int
+
+  @@unique([orderId, position])
+  @@index([productId, variantId])
+}
+
+model OrderStatusEvent {
+  id         String     @id @default(cuid())
+  orderId    String
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  status     OrderStatus
+  occurredAt DateTime   @db.Timestamptz(3)
+  note       String?    @db.VarChar(240)
+  position   Int
+
+  @@unique([orderId, position])
+}

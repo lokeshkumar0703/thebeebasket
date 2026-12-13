@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="80mm" height="60mm" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">TheBeeBasket Natural Honey bottle label</title>
+  <desc id="desc">Editable 80 by 60 millimetre front label concept for a 500 gram Natural Honey bottle.</desc>
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fff9eb"/><stop offset="1" stop-color="#fff1d2"/></linearGradient>
+    <pattern id="cells" width="46" height="40" patternUnits="userSpaceOnUse" patternTransform="translate(580 120)">
+      <path d="M12 1 23 7v13l-11 6L1 20V7zM35 21l11 6v13l-11 6-11-6V27z" fill="none" stroke="#b78332" stroke-opacity=".11" stroke-width="1.3"/>
+    </pattern>
+  </defs>
+  <rect x="7" y="7" width="786" height="586" rx="30" fill="url(#paper)" stroke="#593914" stroke-width="7"/>
+  <rect x="20" y="20" width="760" height="560" rx="22" fill="url(#cells)"/>
+  <path d="M42 76h716" stroke="#dba63d" stroke-width="3"/>
+  <rect x="51" y="45" width="220" height="60" rx="30" fill="#593914"/>
+  <text x="161" y="82" text-anchor="middle" fill="#fff5df" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="3">FROM MADURAI, WITH CARE</text>
+  <image x="65" y="126" width="250" height="300" preserveAspectRatio="xMidYMid meet" xlink:href="../../apps/storefront/public/brand/thebeebasket-logo.png"/>
+  <path d="M347 132v309" stroke="#dba63d" stroke-width="2"/>
+  <text x="383" y="176" fill="#8b671f" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="4">THE HIVE SELECTION</text>
+  <text x="378" y="248" fill="#593914" font-family="Georgia,serif" font-size="52" font-weight="700">NATURAL</text>
+  <text x="378" y="308" fill="#593914" font-family="Georgia,serif" font-size="52" font-weight="700">HONEY</text>
+  <path d="M382 336h337" stroke="#dba63d" stroke-width="4"/>
+  <text x="382" y="373" fill="#68451f" font-family="Arial,sans-serif" font-size="19" letter-spacing="1.5">Thoughtfully sourced around Madurai</text>
+  <text x="382" y="409" fill="#68451f" font-family="Arial,sans-serif" font-size="17">Taste and colour may vary by harvest.</text>
+  <rect x="378" y="461" width="340" height="70" rx="10" fill="#593914"/>
+  <text x="548" y="493" text-anchor="middle" fill="#fff5df" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="2">NET QUANTITY</text>
+  <text x="548" y="521" text-anchor="middle" fill="#f4b942" font-family="Georgia,serif" font-size="27" font-weight="700" letter-spacing="1">500 g</text>
+</svg>

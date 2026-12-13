@@ -1,0 +1,36 @@
+{
+  "name": "@thebeebasket/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "prisma:generate": "prisma generate",
+    "db:check": "tsx src/verify-postgres.ts",
+    "predev": "npm run prisma:generate",
+    "dev": "tsx watch src/index.ts",
+    "prebuild": "npm run prisma:generate",
+    "build": "tsc -p tsconfig.json",
+    "pretypecheck": "npm run prisma:generate",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@thebeebasket/types": "*",
+    "@thebeebasket/validation": "*",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "google-auth-library": "^10.9.1",
+    "mongoose": "^9.10.4",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.7.2",
+    "@types/pg": "^8.23.1",
+    "prisma": "^7.10.1",
+    "tsx": "^4.20.6"
+  }
+}
