@@ -5,8 +5,6 @@ type PolicyBlock = { kind: 'paragraph' | 'list' | 'subheading'; id?: string; tex
 type PolicySection = { id: string; title: string; blocks: PolicyBlock[] };
 type PolicyDocument = { title: string; intro: string; updated?: string; overview?: PolicyBlock[]; sections?: PolicySection[]; placeholders?: { title: string; prompt: string }[] };
 
-const contactDetails = 'TheBeeBasket · R.S. GLOBAL ENTERPRISES · 371/13 Siva Nagar, Ramasamy Nagar, Tiruppalai, Madurai - 625014, Tamil Nadu, India · hello.thebeebasket@gmail.com · +91 93456 89559';
-
 const draftPolicies: Record<string, PolicyDocument> = {
   terms: {
     title: 'Terms & Conditions',
@@ -205,7 +203,7 @@ export default function PolicyPage({ route }: { route: string }) {
       <h1 className="page-title">{policyDocument.title}</h1>
       {!isPrivacy && policyDocument.intro && <p className="policy-intro">{renderInline(policyDocument.intro, 'policy-intro')}</p>}
       {policyDocument.updated && <p className="policy-updated"><span className="material-icons" aria-hidden="true">schedule</span>Last updated: {policyDocument.updated}</p>}
-      {route !== 'privacy-policy' && route !== 'terms' && <p className="policy-draft-note"><span className="material-icons" aria-hidden="true">edit_note</span>Draft outline · confirm details before publication</p>}
+      {Boolean(policyDocument.placeholders?.length) && <p className="policy-draft-note"><span className="material-icons" aria-hidden="true">edit_note</span>Draft outline · confirm details before publication</p>}
     </header>
 
     <div className="policy-layout">

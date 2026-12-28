@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "packageManager": "npm@11",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -12,11 +15,17 @@
     "dev:storefront": "npm --workspace @thebeebasket/storefront run dev",
     "dev:admin": "npm --workspace @thebeebasket/admin run dev",
     "dev:api": "npm --workspace @thebeebasket/api run dev",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build:api && npm run build:storefront && npm run build:admin",
+    "build:api": "npm --workspace @thebeebasket/validation run build && npm --workspace @thebeebasket/api run build",
+    "build:storefront": "npm --workspace @thebeebasket/storefront run build",
+    "build:admin": "npm --workspace @thebeebasket/admin run build",
+    "start:api": "npm --workspace @thebeebasket/api run start",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:payments:ui": "node tests/payment-ui.cjs",
+    "test:unit": "npm --workspace @thebeebasket/api run test:unit && npm --workspace @thebeebasket/storefront run test:unit"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
@@ -26,5 +35,13 @@
     "prettier": "^3.6.2",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.0"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    },
+    "prisma": {
+      "mysql2": "3.27.0"
+    }
   }
 }

@@ -54,7 +54,9 @@ const movementTypeFromPrisma: Record<PrismaMovementType, InventoryMovementType> 
   reservation: 'reservation',
   reservationRelease: 'reservation-release',
 };
-const hiddenProductIds = ['natural-honey', 'forest-honey', 'honey-comb'];
+export class StockConflict extends Error {}
+
+export const hiddenProductIds = ['natural-honey', 'forest-honey', 'honey-comb'];
 
 type ProductWithVariants = Prisma.ProductGetPayload<{
   include: { variants: { orderBy: { packSize: 'asc' } } };
@@ -79,7 +81,7 @@ function mapVariant(variant: ProductWithVariants['variants'][number]) {
 
 function mapProduct(product: ProductWithVariants): CatalogProduct {
   const category = categoryFromPrisma[product.category];
-  if (!category) throw new Error('Archived legacy product categories are not part of the active catalog.');
+  if (!category) throw new StockConflict('Archived legacy product categories are not part of the active catalog.');
   return {
     id: product.id,
     name: product.name,
@@ -119,12 +121,10 @@ function mapMovement(movement: {
 }
 
 function variantCreateData(
-  productId: string,
   variant: CatalogProduct['variants'][number],
 ) {
   return {
     id: variant.id,
-    productId,
     sku: variant.sku,
     packSize: packSizeToPrisma[variant.packSize],
     price: variant.price,
@@ -175,9 +175,7 @@ export async function createProduct(
       visibility: product.visibility,
       updatedAt: new Date(product.updatedAt),
       variants: {
-        create: product.variants.map((variant) =>
-          variantCreateData(product.id, variant),
-        ),
+        create: product.variants.map(variantCreateData),
       },
     },
     include: productInclude,
@@ -195,7 +193,14 @@ export async function updateProduct(
         where: { id },
         include: { variants: true },
       });
-      if (!existing) return null;
+      if (!existing || hiddenProductIds.includes(id)) return null;
+      for (const current of existing.variants) {
+        if (!input.variants.some((item) =>
+          item.id === current.id && item.packSize === packSizeFromPrisma[current.packSize]
+        )) {
+          throw new StockConflict('Keep the original variant ID and pack size for each existing pack.');
+        }
+      }
 
       const previousBySize = new Map(
         existing.variants.map((variant) => [
@@ -207,18 +212,17 @@ export async function updateProduct(
         const previous = previousBySize.get(variant.packSize);
         const reserved = previous?.stockReserved ?? 0;
         if (previous && variant.onHand !== previous.stockOnHand) {
-          throw new Error(
+          throw new StockConflict(
             'Use Inventory adjustments to change on-hand stock so the movement history stays complete.',
           );
         }
         if (variant.onHand < reserved) {
-          throw new Error(
+          throw new StockConflict(
             `On-hand stock for ${variant.packSize} cannot be lower than its ${reserved} reserved units.`,
           );
         }
         return {
           id: variant.id,
-          productId: id,
           sku: variant.sku,
           packSize: packSizeToPrisma[variant.packSize],
           price: variant.price,
@@ -240,8 +244,12 @@ export async function updateProduct(
           story: input.story,
           visibility: input.visibility,
           variants: {
-            deleteMany: {},
-            create: variants,
+            update: variants.filter((item) => previousBySize.has(packSizeFromPrisma[item.packSize]))
+              .map(({ id, price, mrp, sku, lowStockThreshold }) => ({
+                where: { id },
+                data: { price, mrp, sku, lowStockThreshold },
+              })),
+            create: variants.filter((item) => !previousBySize.has(packSizeFromPrisma[item.packSize])),
           },
         },
         include: productInclude,
@@ -277,14 +285,15 @@ export async function adjustInventory(input: InventoryAdjustmentInput) {
           : input.type === 'stock-out'
             ? previousStock - input.quantity
             : input.quantity;
+      if (newStock > 2147483647) throw new StockConflict('Stock exceeds the supported quantity.');
       if (newStock < variant.stockReserved) {
-        throw new Error(
+        throw new StockConflict(
           `Only ${variant.stockAvailable} units are available; reserved stock cannot be removed.`,
         );
       }
       const difference = newStock - previousStock;
       if (difference === 0) {
-        throw new Error('The adjustment matches the current stock.');
+        throw new StockConflict('The adjustment matches the current stock.');
       }
 
       const update = await transaction.productVariant.updateMany({
@@ -299,7 +308,7 @@ export async function adjustInventory(input: InventoryAdjustmentInput) {
         },
       });
       if (update.count === 0) {
-        throw new Error(
+        throw new StockConflict(
           'Stock changed while saving. Refresh inventory and try again.',
         );
       }

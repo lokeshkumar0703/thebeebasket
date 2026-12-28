@@ -5,13 +5,20 @@
   "type": "module",
   "scripts": {
     "prisma:generate": "prisma generate",
+    "test:postgres": "tsx --test tests/postgres.test.ts",
     "db:check": "tsx src/verify-postgres.ts",
-    "predev": "npm run prisma:generate",
+    "predev": "npm --workspace @thebeebasket/validation run build && npm run prisma:generate",
     "dev": "tsx watch src/index.ts",
     "prebuild": "npm run prisma:generate",
     "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/index.js",
+    "prisma:deploy": "prisma migrate deploy",
     "pretypecheck": "npm run prisma:generate",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:payments": "tsx --test tests/payments.test.ts",
+    "test:payments:provider": "tsx tests/provider-smoke.ts",
+    "test:payments:setup": "node tests/setup-payment-db.cjs",
+    "test:unit": "tsx --test tests/http-security.test.ts tests/welcome.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

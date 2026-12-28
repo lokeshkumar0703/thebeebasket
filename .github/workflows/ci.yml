@@ -1,0 +1,41 @@
+name: Project checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: thebeebasket_test_payments_123
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/thebeebasket_test_payments_123
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/thebeebasket_test_payments_123
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm --workspace @thebeebasket/api run prisma:generate
+      - run: npm --workspace @thebeebasket/api exec -- prisma migrate deploy
+      - run: node -e "require('fs').writeFileSync('.env.lifecycle', 'TEST_DATABASE_URL=' + process.env.TEST_DATABASE_URL + '\nDATABASE_URL=' + process.env.DATABASE_URL + '\n')"
+      - run: npm --workspace @thebeebasket/validation run build
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm --workspace @thebeebasket/api run test:postgres
+      - run: npm --workspace @thebeebasket/api run test:payments
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high

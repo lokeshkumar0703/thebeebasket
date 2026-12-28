@@ -8,8 +8,11 @@ config({
 });
 
 const expectedTables = [
+  'ContactEnquiry',
   'Customer',
+  'CustomerAddress',
   'InventoryMovement',
+  'NewsletterSubscriber',
   'Order',
   'OrderLine',
   'OrderStatusEvent',
@@ -34,8 +37,13 @@ try {
     ORDER BY table_name
   `;
   stage = 'index inventory query';
-  const indexes = await prisma.$queryRaw<{ count: number }[]>`
-    SELECT count(*)::int AS count
+  const indexes = await prisma.$queryRaw<{ count: number; required: number }[]>`
+    SELECT count(*)::int AS count,
+      count(*) FILTER (WHERE indexname IN (
+        'Customer_passwordResetTokenHash_key', 'Order_paymentStatus_paymentExpiresAt_idx',
+        'Order_razorpayOrderId_key', 'Order_razorpayPaymentId_key', 'NewsletterSubscriber_email_key',
+        'ProductVariant_sku_key', 'Customer_registered_email_key'
+      ))::int AS required
     FROM pg_indexes
     WHERE schemaname = 'public'
   `;
@@ -79,16 +87,15 @@ try {
 
   stage = 'expected structure comparison';
   if (
-    database?.name !== 'thebeebasket_dev' ||
-    actualTables.join('|') !== expectedTables.join('|') ||
-    indexCount !== 26 ||
-    foreignKeys !== 6 ||
+    !expectedTables.every((table) => actualTables.includes(table)) ||
+    indexes[0]?.required !== 7 ||
+    foreignKeys < 6 ||
     customChecks !== 11
   ) {
     throw new Error('The migrated database structure did not match expectations.');
   }
 
-  console.log(`Migration structure verified: ${actualTables.length} tables, 26 indexes, 6 foreign keys, and 11 custom checks.`);
+  console.log(`Migration structure verified: ${actualTables.length} tables, ${indexCount} indexes, ${foreignKeys} foreign keys, and 11 custom checks.`);
 } catch (error) {
   const kind = error instanceof Error ? error.name : 'unknown error';
   console.error(`PostgreSQL verification failed during ${stage} (${kind}).`);

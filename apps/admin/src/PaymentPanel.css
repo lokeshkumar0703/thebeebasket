@@ -1,0 +1,90 @@
+.payment-panel {
+  white-space: normal;
+  min-width: 0;
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid #d8c9b5;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.payment-panel h4 {
+  margin: 0;
+}
+.payment-panel p {
+  margin-block: 0.6rem;
+}
+.payment-panel ul {
+  padding-left: 1.2rem;
+}
+.payment-panel li {
+  margin-bottom: 0.75rem;
+}
+.payment-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.payment-panel button {
+  border: 1px solid #8a6947;
+  border-radius: 8px;
+  background: #fffaf2;
+  color: #50351e;
+  padding: 0.65rem 0.9rem;
+  cursor: pointer;
+  font: inherit;
+}
+.payment-panel button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.payment-panel :focus-visible {
+  outline: 3px solid #805416;
+  outline-offset: 3px;
+}
+.payment-panel dialog {
+  box-sizing: border-box;
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  border: 1px solid #8a6947;
+  border-radius: 16px;
+  background: #fffcf7;
+  color: #352a21;
+}
+.payment-panel dialog::backdrop {
+  background: #241a12a6;
+}
+.payment-panel label {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.8rem;
+}
+.payment-panel input,
+.payment-panel textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.7rem;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #8a6947;
+  border-radius: 6px;
+}
+.payment-panel textarea {
+  min-height: 5rem;
+}
+.payment-panel [role="alert"] {
+  color: #9b2520;
+}
+@media (prefers-reduced-motion: reduce) {
+  .payment-panel *,
+  .payment-panel *::before,
+  .payment-panel *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

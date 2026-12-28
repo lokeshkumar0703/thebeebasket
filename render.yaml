@@ -1,0 +1,56 @@
+# Render Blueprint for TheBeeBasket API (Plan 2A — Final)
+# Keep ONLY 1 free web service in the Render workspace so 24/7 uptime (~744 hrs/mo)
+# stays within Render's 750 free instance hours/month allowance.
+# Deployment remains manual (autoDeploy: false) until explicitly authorized.
+
+services:
+  - type: web
+    name: thebeebasket-api
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build:api
+    startCommand: npm run start:api
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_HOST
+        value: 0.0.0.0
+      # Use 1 when api.thebeebasket.in points directly to Render (DNS-only in Cloudflare).
+      # Use 2 only if Cloudflare Proxy (orange cloud) is turned ON in front of Render.
+      - key: TRUSTED_PROXY_CIDRS
+        value: "1"
+      - key: STOREFRONT_ORIGIN
+        value: https://thebeebasket.in
+      - key: ADMIN_ORIGIN
+        value: https://admin.thebeebasket.in
+      - key: STOREFRONT_URL
+        value: https://thebeebasket.in
+      - key: API_PUBLIC_URL
+        value: https://api.thebeebasket.in
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: EMAIL_FROM
+        value: "The Bee Basket <hello@thebeebasket.in>"
+      # Secret values — set manually in the Render dashboard, never commit real values.
+      # Use Supabase's IPv4-compatible Session pooler URL (Singapore, port 5432).
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: NEWSLETTER_UNSUBSCRIBE_SECRET
+        sync: false

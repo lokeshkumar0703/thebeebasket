@@ -1,9 +1,13 @@
+import PaymentPanel from './PaymentPanel';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type {
   CatalogProduct,
+  ContactEnquiryStatus,
+  ContactEnquirySummary,
   HoneyCategory,
   InventoryMovement,
+  NewsletterSubscriberSummary,
   PackSize,
 } from '@thebeebasket/types';
 import './style.css';
@@ -14,6 +18,7 @@ type Section =
   | 'Inventory'
   | 'Orders'
   | 'Customers'
+  | 'Enquiries'
   | 'Reviews'
   | 'Categories'
   | 'Homepage content'
@@ -132,7 +137,7 @@ const initialProducts: Product[] = [
     variants: [],
   },
 ];
-const apiBaseUrl = 'http://127.0.0.1:5000/api/v1';
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() || 'http://127.0.0.1:5000/api/v1';
 const adminTokenKey = 'thebeebasket-admin-session';
 function adminFetch(url: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
@@ -196,6 +201,7 @@ const nav: { name: Section; icon: string }[] = [
   { name: 'Inventory', icon: '▤' },
   { name: 'Orders', icon: '♧' },
   { name: 'Customers', icon: '♙' },
+  { name: 'Enquiries', icon: '✉' },
   { name: 'Reviews', icon: '☆' },
   { name: 'Categories', icon: '◫' },
   { name: 'Homepage content', icon: '▧' },
@@ -217,6 +223,8 @@ function App() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [formName, setFormName] = useState('');
   const [formCategory, setFormCategory] = useState('Raw Honey');
+  const [addingProduct, setAddingProduct] = useState(false);
+  const [addProductError, setAddProductError] = useState('');
   const filtered = useMemo(
     () =>
       products.filter((p) =>
@@ -259,10 +267,30 @@ function App() {
     return () => window.removeEventListener('thebeebasket:admin-unauthorized', onUnauthorized);
   }, []);
 
+  useEffect(() => {
+    if (!mobileNav && !showForm && !editingProduct) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (editingProduct) {
+        setEditingProduct(null);
+      } else if (showForm) {
+        setShowForm(false);
+        setAddProductError('');
+      } else if (mobileNav) {
+        setMobileNav(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileNav, showForm, editingProduct]);
+
   async function addProduct(event: React.FormEvent) {
     event.preventDefault();
+    if (addingProduct) return;
     const clean = formName.trim();
     if (!clean) return;
+    setAddingProduct(true);
+    setAddProductError('');
     const category = (Object.entries(categoryNames).find(
       ([, name]) => name === formCategory,
     )?.[0] ?? 'raw-honey') as HoneyCategory;
@@ -291,13 +319,15 @@ function App() {
       setFormName('');
       setNotice('Draft saved. Add pack prices and stock before publishing.');
     } catch (error) {
-      setNotice(
+      setAddProductError(
         error instanceof TypeError
           ? 'Could not reach the local API. Check that it is running, then try again.'
           : error instanceof Error
             ? error.message
             : 'Could not reach the local catalog API. Start the API and try again.',
       );
+    } finally {
+      setAddingProduct(false);
     }
   }
 
@@ -361,15 +391,25 @@ function App() {
   return (
     <div className="admin-app">
       <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
-        <a className="brand" href="/" aria-label="TheBeeBasket admin home">
-          <span className="brand-icon">
-            <img src="/brand/thebeebasket_logo.svg" alt="" />
-          </span>
-          <span>
-            <b>TheBeeBasket</b>
-            <small>ADMIN WORKSPACE</small>
-          </span>
-        </a>
+        <div className="sidebar-head">
+          <a className="brand" href="/" aria-label="TheBeeBasket admin home">
+            <span className="brand-icon">
+              <img src="/brand/thebeebasket_logo.svg" alt="" />
+            </span>
+            <span>
+              <b>TheBeeBasket</b>
+              <small>ADMIN WORKSPACE</small>
+            </span>
+          </a>
+          <button
+            type="button"
+            className="sidebar-close"
+            aria-label="Close navigation"
+            onClick={() => setMobileNav(false)}
+          >
+            ×
+          </button>
+        </div>
         <div className="nav-label">WORKSPACE</div>
         <nav>
           {nav.map((item) => (
@@ -405,24 +445,28 @@ function App() {
       )}
       <main className="main-panel">
         <header className="topbar">
-          <button
-            className="mobile-menu"
-            onClick={() => setMobileNav(true)}
-            aria-label="Open navigation"
-          >
-            ☰
-          </button>
-          <div className="crumb">
-            Store <span>/</span> <b>{section}</b>
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="mobile-menu"
+              onClick={() => setMobileNav(true)}
+              aria-label="Open navigation"
+              aria-expanded={mobileNav}
+            >
+              ☰
+            </button>
+            <div className="crumb">
+              Store <span>/</span> <b>{section}</b>
+            </div>
           </div>
           <div className="top-actions">
-            <span className="preview-pill">
-              <span /> Local preview
+            <span className="preview-pill" aria-label="Local preview">
+              <span aria-hidden="true" /> Local preview
             </span>
-            <button className="top-icon" title="Notifications">
+            <button type="button" className="top-icon" title="Notifications" aria-label="Notifications (2 unread)">
               ♧<em>2</em>
             </button>
-            <button className="avatar avatar-small admin-signout" title="Sign out" onClick={() => void signOut()}>LK</button>
+            <button type="button" className="avatar avatar-small admin-signout" title="Sign out" aria-label="Sign out" onClick={() => void signOut()}>LK</button>
           </div>
         </header>
         <div className="page-content">
@@ -489,6 +533,7 @@ function App() {
             <Orders canManage={catalogSource === 'api'} />
           )}
           {section === 'Customers' && <Customers />}
+          {section === 'Enquiries' && <Enquiries canManage={catalogSource === 'api'} />}
           {section === 'Reviews' && <Reviews onNotice={setNotice} />}
           {section === 'Categories' && <Categories />}
           {section === 'Homepage content' && <Homepage />}
@@ -547,15 +592,19 @@ function App() {
                 <option>Kombu Honey</option>
               </select>
             </label>
+            {addProductError && <p className="login-error" role="alert">{addProductError}</p>}
             <div className="modal-actions">
               <button
                 type="button"
                 className="secondary-button"
-                onClick={() => setShowForm(false)}
+                disabled={addingProduct}
+                onClick={() => { setShowForm(false); setAddProductError(''); }}
               >
                 Cancel
               </button>
-              <button className="primary-button">Save as draft</button>
+              <button className="primary-button" disabled={addingProduct}>
+                {addingProduct ? 'Saving…' : 'Save as draft'}
+              </button>
             </div>
           </form>
         </div>
@@ -576,7 +625,8 @@ const descriptions: Record<Section, string> = {
   Products: 'Manage your honey catalog, pack sizes and visibility.',
   Inventory: 'Monitor available stock and recent stock movements.',
   Orders: 'Review orders and their fulfillment progress.',
-  Customers: 'Customer accounts and order history from local checkouts.',
+  Customers: 'Customer accounts, password resets, and order history from local checkouts.',
+  Enquiries: 'Customer contact enquiries and newsletter subscribers stored in PostgreSQL.',
   Reviews: 'Moderate customer feedback before it appears on the storefront.',
   Categories: 'Organize the products in your basket.',
   'Homepage content': 'Manage the stories and sections customers see first.',
@@ -655,15 +705,6 @@ function Overview({
               <span>₹0</span>
             </div>
             <div className="chart-lines">
-              <div className="chart-line">
-                <span>Mon</span>
-                <span>Tue</span>
-                <span>Wed</span>
-                <span>Thu</span>
-                <span>Fri</span>
-                <span>Sat</span>
-                <span>Sun</span>
-              </div>
               <svg
                 viewBox="0 0 600 180"
                 preserveAspectRatio="none"
@@ -675,6 +716,18 @@ function Overview({
                     <stop offset="1" stopColor="#f4b942" stopOpacity="0" />
                   </linearGradient>
                 </defs>
+                {[0, 45, 90, 135, 180].map((y) => (
+                  <line
+                    key={y}
+                    x1="0"
+                    y1={y}
+                    x2="600"
+                    y2={y}
+                    stroke="#e3d2b1"
+                    strokeWidth="1"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
                 <path
                   d="M0 137 C42 129 49 106 92 112 S151 145 185 106 S247 85 277 99 S336 65 370 79 S424 47 461 64 S520 72 553 35 S581 48 600 20 L600 180 L0 180Z"
                   fill="url(#fill)"
@@ -687,6 +740,15 @@ function Overview({
                   vectorEffect="non-scaling-stroke"
                 />
               </svg>
+              <div className="chart-line">
+                <span>Mon</span>
+                <span>Tue</span>
+                <span>Wed</span>
+                <span>Thu</span>
+                <span>Fri</span>
+                <span>Sat</span>
+                <span>Sun</span>
+              </div>
             </div>
           </div>
         </section>
@@ -703,23 +765,25 @@ function Overview({
               View inventory ↗
             </button>
           </div>
-          {products
-            .filter((p) => p.stock < 25)
-            .map((p, i) => (
-              <div className="stock-row" key={p.sku}>
-                <div className={`jar-thumb jar-${i % 3}`}>
-                  <span>🍯</span>
+          <div className="stock-list">
+            {products
+              .filter((p) => p.stock < 25)
+              .map((p, i) => (
+                <div className="stock-row" key={p.id}>
+                  <div className={`jar-thumb jar-${i % 3}`}>
+                    <span>🍯</span>
+                  </div>
+                  <div className="stock-info">
+                    <b>{p.name}</b>
+                    <small>{p.sku} · 250 g</small>
+                  </div>
+                  <strong className={p.stock < 10 ? 'danger-text' : ''}>
+                    {p.stock}
+                    <small> units</small>
+                  </strong>
                 </div>
-                <div className="stock-info">
-                  <b>{p.name}</b>
-                  <small>{p.sku} · 250 g</small>
-                </div>
-                <strong className={p.stock < 10 ? 'danger-text' : ''}>
-                  {p.stock}
-                  <small> units</small>
-                </strong>
-              </div>
-            ))}
+              ))}
+          </div>
         </section>
       </div>
       <section className="panel orders-panel">
@@ -742,7 +806,6 @@ function Products({
   products,
   query,
   setQuery,
-  onAdd,
   onEdit,
   onNotice,
   canManage,
@@ -838,7 +901,7 @@ function Products({
                 </td>
                 <td>
                   <button
-                    className="more"
+                    className="secondary-button table-action-btn"
                     aria-label={`Edit ${p.name}`}
                     disabled={!canManage}
                     title={
@@ -951,7 +1014,7 @@ function ProductEditor({
             <p className="eyebrow">CATALOG · MONGODB</p>
             <h2>Edit product</h2>
           </div>
-          <button type="button" className="close" onClick={onClose}>
+          <button type="button" className="close" disabled={saving} onClick={onClose}>
             ×
           </button>
         </div>
@@ -1191,8 +1254,12 @@ function Inventory({
 
   async function saveAdjustment(input: InventoryAdjustment) {
     await onAdjust(input);
-    await refreshMovements();
     setShowAdjustment(false);
+    void refreshMovements().catch((error: unknown) => {
+      setHistoryError(
+        error instanceof Error ? error.message : 'Could not refresh inventory history.',
+      );
+    });
   }
 
   return (
@@ -1351,7 +1418,11 @@ function Inventory({
                       ? 'Stock in'
                       : movement.type === 'stock-out'
                         ? 'Stock out'
-                        : 'Adjustment'}
+                        : movement.type === 'reservation'
+                          ? 'Reservation'
+                          : movement.type === 'reservation-release'
+                            ? 'Reservation release'
+                            : 'Adjustment'}
                   </td>
                   <td>
                     <b className={movement.quantity < 0 ? 'danger-text' : ''}>
@@ -1435,7 +1506,7 @@ function StockAdjustmentEditor({
             <p className="eyebrow">INVENTORY · MONGODB</p>
             <h2>Adjust stock</h2>
           </div>
-          <button type="button" className="close" onClick={onClose}>
+          <button type="button" className="close" disabled={saving} onClick={onClose}>
             ×
           </button>
         </div>
@@ -1629,6 +1700,18 @@ type AdminOrder = {
   customer: { name: string; email?: string; phone: string };
   lines: { productName: string; packSize: PackSize; quantity: number }[];
   subtotal: number;
+  paymentMethod?: 'razorpay' | 'cod';
+  paymentStatus?: string;
+  shippingAddress?: {
+    recipientName?: string;
+    line1: string;
+    line2?: string;
+    landmark?: string;
+    city: string;
+    state: string;
+    postalCode: string;
+    countryCode: string;
+  };
   status: string;
   createdAt: string;
   shipment?: { courierName?: string; trackingNumber?: string; trackingUrl?: string };
@@ -1640,8 +1723,10 @@ const orderStatusOptions = [
   ['shipped', 'Shipped'],
   ['out-for-delivery', 'Out for Delivery'],
   ['delivered', 'Delivered'],
+  ['cancelled', 'Cancelled'],
 ] as const;
 function Orders({ canManage }: { canManage: boolean }) {
+  const [paymentOrderId, setPaymentOrderId] = useState('');
   const [filter, setFilter] = useState('All orders');
   const [query, setQuery] = useState('');
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -1685,15 +1770,19 @@ function Orders({ canManage }: { canManage: boolean }) {
     setSavingId(order.id); setError(''); setNotice('');
     try {
       const response = await adminFetch(`${apiBaseUrl}/orders/admin/${encodeURIComponent(order.id)}/status`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, courierName: shipment.courierName.trim() || undefined, trackingNumber: shipment.trackingNumber.trim() || undefined, trackingUrl: shipment.trackingUrl.trim() || undefined }),
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, courierName: shipment.courierName.trim() || undefined, trackingNumber: shipment.trackingNumber.trim() || undefined, trackingUrl: shipmentChanged ? shipment.trackingUrl.trim() : undefined }),
       });
       const payload = (await response.json()) as { data?: { status: string; shipment?: AdminOrder['shipment'] }; error?: { message?: string } };
       if (!response.ok || !payload.data) throw new Error(payload.error?.message ?? 'Could not update this order.');
-      const savedShipment = payload.data.shipment ?? {
-        courierName: shipment.courierName.trim(),
-        trackingNumber: shipment.trackingNumber.trim(),
-        trackingUrl: shipment.trackingUrl.trim() || undefined,
-      };
+      const fallbackShipment =
+        shipment.courierName.trim() || shipment.trackingNumber.trim() || shipment.trackingUrl.trim()
+          ? {
+              courierName: shipment.courierName.trim() || undefined,
+              trackingNumber: shipment.trackingNumber.trim() || undefined,
+              trackingUrl: shipment.trackingUrl.trim() || undefined,
+            }
+          : undefined;
+      const savedShipment = payload.data.shipment ?? fallbackShipment;
       setOrders((current) => current.map((item) => item.id === order.id ? { ...item, status: payload.data!.status, shipment: savedShipment } : item));
       setDraftStatuses((current) => ({ ...current, [order.id]: payload.data!.status }));
       setDraftShipments((current) => ({ ...current, [order.id]: { courierName: savedShipment?.courierName ?? '', trackingNumber: savedShipment?.trackingNumber ?? '', trackingUrl: savedShipment?.trackingUrl ?? '' } }));
@@ -1728,12 +1817,17 @@ function Orders({ canManage }: { canManage: boolean }) {
       {loading ? <div className="empty">Loading orders from the local database…</div> : (
         <div className="table-wrap"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>ITEMS</th><th>DATE</th><th>TOTAL</th><th>STATUS</th><th>UPDATE</th></tr></thead><tbody>
           {rows.map((order) => <tr key={order.id}>
-            <td><b className="order-id">{order.orderNumber}</b></td>
-            <td>{order.customer.name}<small className="order-contact">{order.customer.email ?? order.customer.phone}</small></td>
-            <td>{order.lines.map((line) => `${line.productName} · ${packLabels[line.packSize]} × ${line.quantity}`).join(', ')}</td>
-            <td>{new Date(order.createdAt).toLocaleString()}</td><td><b>{money(order.subtotal)}</b></td>
-            <td><span className={`status ${order.status === 'delivered' ? 'status-green' : order.status === 'shipped' || order.status === 'out-for-delivery' ? 'status-blue' : 'status-amber'}`}><i />{statusLabel(order.status)}</span></td>
-            <td><div className="order-status-control"><select aria-label={`New status for ${order.orderNumber}`} value={draftStatuses[order.id] ?? order.status} onChange={(event) => setDraftStatuses((current) => ({ ...current, [order.id]: event.target.value }))} disabled={!canManage || savingId === order.id}>{orderStatusOptions.filter(([value]) => orderStatusOptions.findIndex(([status]) => status === value) >= orderStatusOptions.findIndex(([status]) => status === order.status)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>{order.shipment && editingShipmentId !== order.id && <div className="shipment-saved"><b>{order.shipment.courierName}</b><span>{order.shipment.trackingNumber}</span><button type="button" onClick={() => setEditingShipmentId(order.id)} disabled={!canManage || savingId === order.id}>Edit details</button></div>}{((draftStatuses[order.id] ?? order.status) === 'shipped' && !order.shipment) || editingShipmentId === order.id ? <div className="shipment-fields"><input aria-label="Courier name" placeholder="Courier name" value={draftShipments[order.id]?.courierName ?? ''} onChange={(event) => setDraftShipments((current) => ({ ...current, [order.id]: { ...(current[order.id] ?? { courierName: '', trackingNumber: '', trackingUrl: '' }), courierName: event.target.value } }))} disabled={!canManage || savingId === order.id}/><input aria-label="Tracking number" placeholder="Tracking number" value={draftShipments[order.id]?.trackingNumber ?? ''} onChange={(event) => setDraftShipments((current) => ({ ...current, [order.id]: { ...(current[order.id] ?? { courierName: '', trackingNumber: '', trackingUrl: '' }), trackingNumber: event.target.value } }))} disabled={!canManage || savingId === order.id}/><input aria-label="Tracking URL" placeholder="Tracking URL (optional)" value={draftShipments[order.id]?.trackingUrl ?? ''} onChange={(event) => setDraftShipments((current) => ({ ...current, [order.id]: { ...(current[order.id] ?? { courierName: '', trackingNumber: '', trackingUrl: '' }), trackingUrl: event.target.value } }))} disabled={!canManage || savingId === order.id}/></div> : null}{(draftStatuses[order.id] !== order.status || (draftShipments[order.id]?.courierName ?? '') !== (order.shipment?.courierName ?? '') || (draftShipments[order.id]?.trackingNumber ?? '') !== (order.shipment?.trackingNumber ?? '') || (draftShipments[order.id]?.trackingUrl ?? '') !== (order.shipment?.trackingUrl ?? '')) && <button className="secondary-button" disabled={!canManage || savingId === order.id} onClick={() => void saveStatus(order)}>{savingId === order.id ? 'Saving…' : 'Save'}</button>}</div></td>
+            <td><b className="order-id">{order.orderNumber}</b><button className="text-button" onClick={() => setPaymentOrderId(paymentOrderId === order.id ? '' : order.id)}>Payment details</button>{paymentOrderId === order.id && <PaymentPanel base={`${apiBaseUrl}/orders/admin/${encodeURIComponent(order.id)}`} admin request={adminFetch} onChange={() => { void adminFetch(`${apiBaseUrl}/orders/admin`).then(r => r.json()).then(p => { if (p.data) setOrders(p.data); }); }} />}</td>
+            <td className="wrap-cell">{order.customer.name}<small className="order-contact">{order.customer.email ?? order.customer.phone}</small>{order.shippingAddress && <small className="order-contact">{order.shippingAddress.line1}{order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : ''}, {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}</small>}</td>
+            <td className="wrap-cell">{order.lines.map((line) => `${line.productName} · ${packLabels[line.packSize]} × ${line.quantity}`).join(', ')}</td>
+            <td>{new Date(order.createdAt).toLocaleString()}</td><td><b>{money(order.subtotal)}</b>{order.paymentMethod && <small className="order-contact">{order.paymentMethod === 'cod' ? 'Cash on delivery (legacy)' : 'Razorpay'} · {(order.paymentStatus ?? 'pending').replaceAll('-', ' ')}</small>}</td>
+            <td><span className={`status ${order.status === 'delivered' ? 'status-green' : order.status === 'shipped' || order.status === 'out-for-delivery' ? 'status-blue' : order.status === 'cancelled' ? 'status-rose' : 'status-amber'}`}><i />{statusLabel(order.status)}</span></td>
+            <td><div className="order-status-control"><select aria-label={`New status for ${order.orderNumber}`} value={draftStatuses[order.id] ?? order.status} onChange={(event) => setDraftStatuses((current) => ({ ...current, [order.id]: event.target.value }))} disabled={!canManage || savingId === order.id || order.status === 'delivered' || order.status === 'cancelled'}>{orderStatusOptions.filter(([value]) => {
+              const currentIdx = orderStatusOptions.findIndex(([status]) => status === order.status);
+              const candidateIdx = orderStatusOptions.findIndex(([status]) => status === value);
+              if (value === 'cancelled') return order.status === 'cancelled';
+              return candidateIdx >= currentIdx;
+            }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>{order.shipment && editingShipmentId !== order.id && <div className="shipment-saved"><b>{order.shipment.courierName}</b><span>{order.shipment.trackingNumber}</span><button type="button" onClick={() => setEditingShipmentId(order.id)} disabled={!canManage || savingId === order.id || order.status === 'delivered' || order.status === 'cancelled'}>Edit details</button></div>}{((draftStatuses[order.id] ?? order.status) === 'shipped' && !order.shipment) || editingShipmentId === order.id ? <div className="shipment-fields"><input aria-label="Courier name" placeholder="Courier name" value={draftShipments[order.id]?.courierName ?? ''} onChange={(event) => setDraftShipments((current) => ({ ...current, [order.id]: { ...(current[order.id] ?? { courierName: '', trackingNumber: '', trackingUrl: '' }), courierName: event.target.value } }))} disabled={!canManage || savingId === order.id}/><input aria-label="Tracking number" placeholder="Tracking number" value={draftShipments[order.id]?.trackingNumber ?? ''} onChange={(event) => setDraftShipments((current) => ({ ...current, [order.id]: { ...(current[order.id] ?? { courierName: '', trackingNumber: '', trackingUrl: '' }), trackingNumber: event.target.value } }))} disabled={!canManage || savingId === order.id}/><input aria-label="Tracking URL" placeholder="Tracking URL (optional)" value={draftShipments[order.id]?.trackingUrl ?? ''} onChange={(event) => setDraftShipments((current) => ({ ...current, [order.id]: { ...(current[order.id] ?? { courierName: '', trackingNumber: '', trackingUrl: '' }), trackingUrl: event.target.value } }))} disabled={!canManage || savingId === order.id}/></div> : null}{(draftStatuses[order.id] !== order.status || (draftShipments[order.id]?.courierName ?? '') !== (order.shipment?.courierName ?? '') || (draftShipments[order.id]?.trackingNumber ?? '') !== (order.shipment?.trackingNumber ?? '') || (draftShipments[order.id]?.trackingUrl ?? '') !== (order.shipment?.trackingUrl ?? '')) && <button className="secondary-button" disabled={!canManage || savingId === order.id} onClick={() => void saveStatus(order)}>{savingId === order.id ? 'Saving…' : 'Save'}</button>}</div></td>
           </tr>)}
         </tbody></table>{!rows.length && <div className="empty">No saved orders match this filter yet. New local checkouts will appear here.</div>}</div>
       )}
@@ -1766,6 +1860,9 @@ function Customers() {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [resetBusyId, setResetBusyId] = useState('');
+  const [resetLinks, setResetLinks] = useState<Record<string, { url: string; expiresAt: string }>>({});
+  const [copiedId, setCopiedId] = useState('');
   useEffect(() => {
     const controller = new AbortController();
     adminFetch(`${apiBaseUrl}/orders/admin/customers`, { signal: controller.signal })
@@ -1780,6 +1877,22 @@ function Customers() {
       .finally(() => setLoading(false));
     return () => controller.abort();
   }, []);
+  async function generateResetLink(customerId: string) {
+    setResetBusyId(customerId);
+    setError('');
+    try {
+      const response = await adminFetch(`${apiBaseUrl}/auth/admin/customers/${encodeURIComponent(customerId)}/password-reset`, {
+        method: 'POST',
+      });
+      const payload = (await response.json()) as { data?: { resetUrl: string; expiresAt: string }; error?: { message?: string } };
+      if (!response.ok || !payload.data?.resetUrl) throw new Error(payload.error?.message ?? 'Could not generate reset link.');
+      setResetLinks((current) => ({ ...current, [customerId]: { url: payload.data!.resetUrl, expiresAt: payload.data!.expiresAt } }));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not generate reset link.');
+    } finally {
+      setResetBusyId('');
+    }
+  }
   const filtered = customers.filter((customer) => `${customer.name} ${customer.email ?? ''} ${customer.phone}`.toLowerCase().includes(query.toLowerCase()));
   return (
     <section className="panel table-panel">
@@ -1790,17 +1903,646 @@ function Customers() {
       <div className="toolbar"><div className="searchbox"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, email or phone" /></div></div>
       {error && <div className="source-note source-warning">{error}</div>}
       {loading ? <div className="empty">Loading customers from the local database…</div> : (
-        <div className="table-wrap"><table><thead><tr><th>CUSTOMER</th><th>CONTACT</th><th>JOINED</th><th>ORDERS</th><th>PREVIEW SPEND</th><th>LATEST ORDER</th></tr></thead><tbody>
-          {filtered.map((customer) => <tr key={customer.id}>
-            <td><div className="customer-name-cell"><span className="avatar">{customer.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</span><div><b>{customer.name}</b><small>{customer.accountType === 'registered' ? 'Registered account' : 'Guest profile'}</small></div></div></td>
-            <td>{customer.email ?? '—'}<small className="order-contact">{customer.phone}</small></td>
-            <td>{new Date(customer.createdAt).toLocaleDateString()}</td><td><b>{customer.orderCount}</b></td><td><b>{money(customer.totalSpend)}</b></td>
-            <td>{customer.latestOrder ? <><b className="order-id">{customer.latestOrder.orderNumber}</b><small className="order-contact">{customer.latestOrder.status.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}</small></> : '—'}</td>
-          </tr>)}
+        <div className="table-wrap"><table><thead><tr><th>CUSTOMER</th><th>CONTACT</th><th>JOINED</th><th>ORDERS</th><th>SPEND</th><th>LATEST ORDER</th><th>RECOVERY</th></tr></thead><tbody>
+          {filtered.map((customer) => {
+            const generated = resetLinks[customer.id];
+            return <tr key={customer.id}>
+              <td><div className="customer-name-cell"><span className="avatar">{customer.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</span><div><b>{customer.name}</b><small>{customer.accountType === 'registered' ? 'Registered account' : 'Guest profile'}</small></div></div></td>
+              <td>{customer.email ?? '—'}<small className="order-contact">{customer.phone}</small></td>
+              <td>{new Date(customer.createdAt).toLocaleDateString()}</td><td><b>{customer.orderCount}</b></td><td><b>{money(customer.totalSpend)}</b></td>
+              <td>{customer.latestOrder ? <><b className="order-id">{customer.latestOrder.orderNumber}</b><small className="order-contact">{customer.latestOrder.status.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}</small></> : '—'}</td>
+              <td>{customer.accountType === 'registered' ? (
+                <div className="reset-cell">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={resetBusyId === customer.id}
+                    onClick={() => void generateResetLink(customer.id)}
+                  >
+                    {resetBusyId === customer.id ? 'Generating…' : 'Reset link'}
+                  </button>
+                  {generated && (
+                    <div className="reset-link-box">
+                      <input type="text" readOnly value={generated.url} aria-label={`Reset link for ${customer.name}`} onFocus={(event) => event.currentTarget.select()} />
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(generated.url);
+                          setCopiedId(customer.id);
+                          window.setTimeout(() => setCopiedId(''), 2500);
+                        }}
+                      >
+                        {copiedId === customer.id ? 'Copied' : 'Copy'}
+                      </button>
+                      <small>Expires {new Date(generated.expiresAt).toLocaleTimeString()}</small>
+                    </div>
+                  )}
+                </div>
+              ) : '—'}</td>
+            </tr>;
+          })}
         </tbody></table>{!filtered.length && <div className="empty">No customer profiles match your search.</div>}</div>
       )}
-      <div className="ledger-note"><span>♙</span><div><b>Customer accounts and order profiles</b><small>Profile editing and customer notifications are planned for a later stage.</small></div></div>
+      <div className="ledger-note"><span>♙</span><div><b>Customer accounts and password recovery</b><small>Reset links expire after 1 hour and are single-use.</small></div></div>
     </section>
+  );
+}
+function Enquiries({ canManage }: { canManage: boolean }) {
+  const [enquiries, setEnquiries] = useState<ContactEnquirySummary[]>([]);
+  const [subscribers, setSubscribers] = useState<NewsletterSubscriberSummary[]>([]);
+  const [emailProvider, setEmailProvider] = useState('console');
+  const [automations, setAutomations] = useState<{
+    welcomeEmail: boolean;
+    newProductLaunch: boolean;
+    priceDropOffer: boolean;
+    backInStock: boolean;
+  }>({
+    welcomeEmail: true,
+    newProductLaunch: true,
+    priceDropOffer: true,
+    backInStock: true,
+  });
+  const [automationLogs, setAutomationLogs] = useState<
+    Array<{
+      id: string;
+      trigger: string;
+      subject: string;
+      summary: string;
+      recipientCount: number;
+      sent: number;
+      failed: number;
+      provider: string;
+      preview: boolean;
+      createdAt: string;
+    }>
+  >([]);
+  const [togglingRule, setTogglingRule] = useState('');
+  const [previewingRule, setPreviewingRule] = useState('');
+  const [automationNotice, setAutomationNotice] = useState('');
+  const [automationError, setAutomationError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [savingId, setSavingId] = useState('');
+  const [draftStatuses, setDraftStatuses] = useState<Record<string, ContactEnquiryStatus>>({});
+  const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
+  const [campaignSubject, setCampaignSubject] = useState('');
+  const [campaignHeadline, setCampaignHeadline] = useState('');
+  const [campaignBody, setCampaignBody] = useState('');
+  const [campaignHighlightTitle, setCampaignHighlightTitle] = useState('');
+  const [campaignHighlightBody, setCampaignHighlightBody] = useState('');
+  const [campaignOfferCode, setCampaignOfferCode] = useState('');
+  const [campaignCtaLabel, setCampaignCtaLabel] = useState('Shop The Bee Basket');
+  const [campaignCtaUrl, setCampaignCtaUrl] = useState('');
+  const [campaignTestEmail, setCampaignTestEmail] = useState('');
+  const [campaignBusy, setCampaignBusy] = useState(false);
+  const [campaignError, setCampaignError] = useState('');
+  const [campaignResult, setCampaignResult] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      adminFetch(`${apiBaseUrl}/contact/admin`, { signal: controller.signal }).then(async (res) => {
+        const body = (await res.json()) as { data?: ContactEnquirySummary[]; error?: { message?: string } };
+        if (!res.ok || !body.data) throw new Error(body.error?.message ?? 'Could not load enquiries.');
+        return body.data;
+      }),
+      adminFetch(`${apiBaseUrl}/newsletter/admin`, { signal: controller.signal }).then(async (res) => {
+        const body = (await res.json()) as {
+          data?: NewsletterSubscriberSummary[];
+          summary?: { emailProvider?: string };
+          automations?: {
+            config: {
+              welcomeEmail: boolean;
+              newProductLaunch: boolean;
+              priceDropOffer: boolean;
+              backInStock: boolean;
+            };
+            logs: Array<{
+              id: string;
+              trigger: string;
+              subject: string;
+              summary: string;
+              recipientCount: number;
+              sent: number;
+              failed: number;
+              provider: string;
+              preview: boolean;
+              createdAt: string;
+            }>;
+          };
+          error?: { message?: string };
+        };
+        if (!res.ok || !body.data) throw new Error(body.error?.message ?? 'Could not load subscribers.');
+        return {
+          rows: body.data,
+          provider: body.summary?.emailProvider ?? 'console',
+          automations: body.automations,
+        };
+      }),
+    ])
+      .then(([enquiryRows, newsletterData]) => {
+        setEnquiries(enquiryRows);
+        setSubscribers(newsletterData.rows);
+        setEmailProvider(newsletterData.provider);
+        if (newsletterData.automations) {
+          setAutomations(newsletterData.automations.config);
+          setAutomationLogs(newsletterData.automations.logs);
+        }
+        setDraftStatuses(Object.fromEntries(enquiryRows.map((row) => [row.id, row.status])));
+        setDraftNotes(Object.fromEntries(enquiryRows.map((row) => [row.id, row.adminNote ?? ''])));
+      })
+      .catch((reason: unknown) => {
+        if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
+          setError(reason instanceof Error ? reason.message : 'Could not load enquiries or subscribers.');
+        }
+      })
+      .finally(() => setLoading(false));
+    return () => controller.abort();
+  }, []);
+
+  async function saveEnquiry(enquiry: ContactEnquirySummary) {
+    if (!canManage) return;
+    setSavingId(enquiry.id);
+    setError('');
+    try {
+      const response = await adminFetch(`${apiBaseUrl}/contact/admin/${encodeURIComponent(enquiry.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: draftStatuses[enquiry.id] ?? enquiry.status,
+          adminNote: draftNotes[enquiry.id] ?? '',
+        }),
+      });
+      const payload = (await response.json()) as { data?: ContactEnquirySummary; error?: { message?: string } };
+      if (!response.ok || !payload.data) throw new Error(payload.error?.message ?? 'Could not update enquiry.');
+      setEnquiries((current) => current.map((item) => (item.id === enquiry.id ? payload.data! : item)));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not update enquiry.');
+    } finally {
+      setSavingId('');
+    }
+  }
+
+  async function toggleAutomationRule(
+    key: 'welcomeEmail' | 'newProductLaunch' | 'priceDropOffer' | 'backInStock',
+  ) {
+    if (!canManage || togglingRule) return;
+    setTogglingRule(key);
+    setAutomationError('');
+    setAutomationNotice('');
+    try {
+      const nextValue = !automations[key];
+      const response = await adminFetch(`${apiBaseUrl}/newsletter/admin/automations`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: nextValue }),
+      });
+      const payload = (await response.json()) as {
+        data?: { config: typeof automations; logs: typeof automationLogs };
+        error?: { message?: string };
+      };
+      if (!response.ok || !payload.data) {
+        throw new Error(payload.error?.message ?? 'Could not update automation setting.');
+      }
+      setAutomations(payload.data.config);
+      setAutomationLogs(payload.data.logs);
+      setAutomationNotice(`Automation ${nextValue ? 'enabled' : 'paused'} automatically.`);
+    } catch (reason) {
+      setAutomationError(
+        reason instanceof Error ? reason.message : 'Could not update automation setting.',
+      );
+    } finally {
+      setTogglingRule('');
+    }
+  }
+
+  async function sendRulePreview(
+    rule: 'welcomeEmail' | 'newProductLaunch' | 'priceDropOffer' | 'backInStock',
+  ) {
+    if (!canManage || previewingRule) return;
+    setPreviewingRule(rule);
+    setAutomationError('');
+    setAutomationNotice('');
+    const targetEmail =
+      campaignTestEmail.trim() || subscribers[0]?.email || 'hello.thebeebasket@gmail.com';
+    try {
+      const response = await adminFetch(`${apiBaseUrl}/newsletter/admin/automations/preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rule, email: targetEmail }),
+      });
+      const payload = (await response.json()) as {
+        data?: {
+          provider: string;
+          preview: boolean;
+          automations?: { logs: typeof automationLogs };
+        };
+        error?: { message?: string };
+      };
+      if (!response.ok || !payload.data) {
+        throw new Error(payload.error?.message ?? 'Could not run preview.');
+      }
+      if (payload.data.automations?.logs) {
+        setAutomationLogs(payload.data.automations.logs);
+      }
+      setAutomationNotice(
+        `Automated preview triggered for ${targetEmail} via ${payload.data.provider}${payload.data.preview ? ' (console preview mode)' : ''}.`,
+      );
+    } catch (reason) {
+      setAutomationError(
+        reason instanceof Error ? reason.message : 'Could not run automation preview.',
+      );
+    } finally {
+      setPreviewingRule('');
+    }
+  }
+
+  function applyQuickTemplate(preset: 'harvest' | 'offer' | 'restock') {
+    if (preset === 'harvest') {
+      setCampaignSubject('Fresh Madurai Honey Harvest is Here 🍯');
+      setCampaignHeadline('Straight from our local beekeepers.');
+      setCampaignBody(
+        'Our latest small-batch honey harvest from around Madurai has just been jarred and sealed.\n\nExplore Raw Honey, Hill Honey, Multifloral Honey, and Kombu Honey while this fresh batch lasts.',
+      );
+      setCampaignHighlightTitle('Fresh Madurai Harvest');
+      setCampaignHighlightBody('Available in 250g, 500g, and 1kg glass jars.');
+      setCampaignOfferCode('');
+    } else if (preset === 'offer') {
+      setCampaignSubject('A Sweet Offer for Our Bee Basket Family 🍯');
+      setCampaignHeadline('Special savings on pure Madurai honey.');
+      setCampaignBody(
+        'As a thank-you for being part of The Bee Basket family, enjoy a special subscriber offer on your next honey basket.\n\nShop your favourite varieties directly from our Madurai storefront.',
+      );
+      setCampaignHighlightTitle('Subscriber-Only Offer');
+      setCampaignHighlightBody('Valid across Raw, Hill, Multifloral, and Kombu Honey.');
+      setCampaignOfferCode('HIVE10');
+    } else {
+      setCampaignSubject('Back in Stock: Pure Madurai Honey Restocked 🍯');
+      setCampaignHeadline('Your favourite jars are back.');
+      setCampaignBody(
+        'We have just restocked our most popular honey pack sizes from our Madurai beekeeper partners.\n\nReserve your jars before this small batch sells out.',
+      );
+      setCampaignHighlightTitle('Freshly Restocked');
+      setCampaignHighlightBody('Limited jars available across 250g, 500g, and 1kg packs.');
+      setCampaignOfferCode('');
+    }
+  }
+
+  async function sendNewsletterCampaign(mode: 'test' | 'broadcast') {
+    if (!canManage || campaignBusy) return;
+    setCampaignError('');
+    setCampaignResult('');
+    if (mode === 'test' && !campaignTestEmail.trim()) {
+      setCampaignError('Enter a test email address before sending a test.');
+      return;
+    }
+    if (
+      mode === 'broadcast' &&
+      !window.confirm(
+        `Send "${campaignSubject.trim() || 'this campaign'}" to all ${subscribers.filter((s) => s.status === 'subscribed').length} active subscribers?`,
+      )
+    ) {
+      return;
+    }
+    setCampaignBusy(true);
+    try {
+      const response = await adminFetch(`${apiBaseUrl}/newsletter/admin/broadcast`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: campaignSubject,
+          headline: campaignHeadline,
+          body: campaignBody,
+          highlightTitle: campaignHighlightTitle,
+          highlightBody: campaignHighlightBody,
+          offerCode: campaignOfferCode,
+          ctaLabel: campaignCtaLabel,
+          ctaUrl: campaignCtaUrl,
+          testEmail: mode === 'test' ? campaignTestEmail.trim() : '',
+        }),
+      });
+      const payload = (await response.json()) as {
+        data?: {
+          mode: 'test' | 'broadcast';
+          provider: string;
+          preview: boolean;
+          totalRecipients: number;
+          sent: number;
+          failed: number;
+          error?: string;
+        };
+        error?: { message?: string };
+      };
+      if (!response.ok || !payload.data) {
+        throw new Error(payload.error?.message ?? 'Could not send newsletter campaign.');
+      }
+      const res = payload.data;
+      const previewNote = res.preview
+        ? ' (Console preview mode — configure RESEND_API_KEY in .env to deliver live emails)'
+        : '';
+      setCampaignResult(
+        res.mode === 'test'
+          ? `Test email processed via ${res.provider}: ${res.sent} sent, ${res.failed} failed.${previewNote}`
+          : `Campaign sent via ${res.provider}: ${res.sent}/${res.totalRecipients} delivered (${res.failed} failed).${previewNote}`,
+      );
+    } catch (reason) {
+      setCampaignError(
+        reason instanceof Error ? reason.message : 'Could not send newsletter campaign.',
+      );
+    } finally {
+      setCampaignBusy(false);
+    }
+  }
+
+  const activeSubscriberCount = subscribers.filter((s) => s.status === 'subscribed').length;
+
+  return (
+    <>
+      <section className="panel table-panel">
+        <div className="panel-head">
+          <div><h2>Contact enquiries</h2><p>Messages submitted from the storefront Contact page</p></div>
+          <span className="muted-chip">{enquiries.length} {enquiries.length === 1 ? 'enquiry' : 'enquiries'}</span>
+        </div>
+        {error && <div className="source-note source-warning">{error}</div>}
+        {loading ? <div className="empty">Loading enquiries from the local database…</div> : (
+          <div className="table-wrap"><table><thead><tr><th>FROM</th><th>MESSAGE</th><th>DATE</th><th>STATUS</th><th>UPDATE</th></tr></thead><tbody>
+            {enquiries.map((item) => (
+              <tr key={item.id}>
+                <td><b>{item.name}</b><small className="order-contact">{item.email}</small></td>
+                <td className="movement-reason">{item.message}</td>
+                <td>{new Date(item.createdAt).toLocaleString()}</td>
+                <td><span className={`status ${item.status === 'resolved' ? 'status-green' : item.status === 'in-progress' ? 'status-blue' : 'status-amber'}`}><i />{item.status}</span></td>
+                <td>
+                  <div className="order-status-control">
+                    <select
+                      aria-label={`Status for ${item.name}`}
+                      value={draftStatuses[item.id] ?? item.status}
+                      disabled={!canManage || savingId === item.id}
+                      onChange={(event) => setDraftStatuses((current) => ({ ...current, [item.id]: event.target.value as ContactEnquiryStatus }))}
+                    >
+                      <option value="new">New</option>
+                      <option value="in-progress">In progress</option>
+                      <option value="resolved">Resolved</option>
+                    </select>
+                    <input
+                      aria-label={`Admin note for ${item.name}`}
+                      placeholder="Internal note (optional)"
+                      value={draftNotes[item.id] ?? ''}
+                      disabled={!canManage || savingId === item.id}
+                      onChange={(event) => setDraftNotes((current) => ({ ...current, [item.id]: event.target.value }))}
+                    />
+                    {(draftStatuses[item.id] !== item.status || (draftNotes[item.id] ?? '') !== (item.adminNote ?? '')) && (
+                      <button type="button" className="secondary-button" disabled={!canManage || savingId === item.id} onClick={() => void saveEnquiry(item)}>
+                        {savingId === item.id ? 'Saving…' : 'Save'}
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody></table>{!enquiries.length && <div className="empty">No enquiries submitted yet.</div>}</div>
+        )}
+      </section>
+      <section className="panel table-panel movement-panel">
+        <div className="panel-head">
+          <div>
+            <h2>Newsletter subscribers</h2>
+            <p>Emails saved from Notes from the Hive · Provider: <b>{emailProvider}</b></p>
+          </div>
+          <span className="muted-chip">
+            {activeSubscriberCount} active / {subscribers.length} total
+          </span>
+        </div>
+        <div className="table-wrap"><table><thead><tr><th>EMAIL</th><th>SOURCE</th><th>STATUS</th><th>SUBSCRIBED</th></tr></thead><tbody>
+          {subscribers.map((subscriber) => (
+            <tr key={subscriber.id}>
+              <td><b>{subscriber.email}</b></td>
+              <td>{subscriber.source}</td>
+              <td><span className={`status ${subscriber.status === 'subscribed' ? 'status-green' : 'status-amber'}`}><i />{subscriber.status}</span></td>
+              <td>{new Date(subscriber.createdAt).toLocaleString()}</td>
+            </tr>
+          ))}
+        </tbody></table>{!subscribers.length && !loading && <div className="empty">No newsletter subscribers yet.</div>}</div>
+      </section>
+      <section className="panel movement-panel">
+        <div className="panel-head">
+          <div>
+            <h2>Automated email rules</h2>
+            <p>
+              Zero manual work — TheBeeBasket automatically emails your{' '}
+              <b>{activeSubscriberCount}</b> active subscribers when store events happen.
+            </p>
+          </div>
+          <span className="status status-green">
+            <i />Auto · {emailProvider}
+          </span>
+        </div>
+
+        <div className="automation-list">
+          {(
+            [
+              {
+                key: 'welcomeEmail',
+                title: 'Welcome email',
+                desc: 'Automatically sends “Welcome to The Bee Basket Family 🍯” the moment someone subscribes in Notes from the Hive.',
+              },
+              {
+                key: 'newProductLaunch',
+                title: 'New product launch alert',
+                desc: 'Automatically announces new honey products to all subscribers whenever you publish a product in Products.',
+              },
+              {
+                key: 'priceDropOffer',
+                title: 'Price drop & offer alert',
+                desc: 'Automatically sends a subscriber offer email whenever you lower the price on any published honey pack.',
+              },
+              {
+                key: 'backInStock',
+                title: 'Back-in-stock restock alert',
+                desc: 'Automatically alerts subscribers whenever an out-of-stock pack (0 units) is restocked in Inventory or Products.',
+              },
+            ] as const
+          ).map((rule) => {
+            const enabled = automations[rule.key];
+            return (
+              <div
+                key={rule.key}
+                className={`automation-rule ${enabled ? 'is-enabled' : 'is-paused'}`}
+              >
+                <div className="automation-rule-copy">
+                  <div className="automation-rule-title">
+                    <b>{rule.title}</b>
+                    <span className={`status ${enabled ? 'status-green' : 'status-amber'}`}>
+                      <i />
+                      {enabled ? 'Auto ON' : 'Paused'}
+                    </span>
+                  </div>
+                  <small className="automation-rule-desc">{rule.desc}</small>
+                </div>
+                <div className="automation-rule-actions">
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={!canManage || previewingRule === rule.key}
+                    onClick={() => void sendRulePreview(rule.key)}
+                  >
+                    {previewingRule === rule.key ? 'Running…' : 'Test preview'}
+                  </button>
+                  <button
+                    type="button"
+                    className={enabled ? 'secondary-button' : 'primary-button'}
+                    disabled={!canManage || togglingRule === rule.key}
+                    onClick={() => void toggleAutomationRule(rule.key)}
+                  >
+                    {togglingRule === rule.key ? 'Saving…' : enabled ? 'Pause' : 'Turn ON'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {automationError && (
+          <div className="source-note source-warning automation-feedback" role="alert">
+            {automationError}
+          </div>
+        )}
+        {automationNotice && (
+          <div className="source-note automation-feedback" role="status">
+            {automationNotice}
+          </div>
+        )}
+
+        <div className="automation-activity">
+          <h3>Recent automated activity</h3>
+          {automationLogs.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>TRIGGER</th>
+                    <th>SUBJECT</th>
+                    <th>RESULT</th>
+                    <th>TIME</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {automationLogs.slice(0, 8).map((entry) => (
+                    <tr key={entry.id}>
+                      <td>
+                        <span className="status status-green">
+                          <i />
+                          {entry.trigger}
+                        </span>
+                      </td>
+                      <td className="wrap-cell">
+                        <b>{entry.subject}</b>
+                        <small className="order-contact">{entry.summary}</small>
+                      </td>
+                      <td>
+                        {entry.sent}/{entry.recipientCount} sent ({entry.provider})
+                      </td>
+                      <td>{new Date(entry.createdAt).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="automation-empty">
+              No automated emails triggered yet — subscribe a user, publish a product, lower a price, or restock an item to see automatic activity here.
+            </p>
+          )}
+        </div>
+
+        <details className="campaign-details">
+          <summary>
+            Optional: Send a custom one-off announcement (with 1-click templates)
+          </summary>
+          <div className="campaign-templates">
+            <button type="button" className="secondary-button" onClick={() => applyQuickTemplate('harvest')}>
+              Fill Fresh Harvest template
+            </button>
+            <button type="button" className="secondary-button" onClick={() => applyQuickTemplate('offer')}>
+              Fill Subscriber Offer template
+            </button>
+            <button type="button" className="secondary-button" onClick={() => applyQuickTemplate('restock')}>
+              Fill Restock template
+            </button>
+          </div>
+          <form
+            className="campaign-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void sendNewsletterCampaign('broadcast');
+            }}
+          >
+            <div className="campaign-grid-2">
+              <label>
+                Email subject
+                <input value={campaignSubject} onChange={(e) => setCampaignSubject(e.target.value)} placeholder="Fresh Hill Honey Harvest + 10% Off 🍯" maxLength={140} required />
+              </label>
+              <label>
+                Email headline
+                <input value={campaignHeadline} onChange={(e) => setCampaignHeadline(e.target.value)} placeholder="Our fresh Madurai harvest is here." maxLength={140} required />
+              </label>
+            </div>
+            <label>
+              Message body
+              <textarea rows={3} value={campaignBody} onChange={(e) => setCampaignBody(e.target.value)} placeholder="Share harvest notes, restock details, or seasonal offer details..." maxLength={4000} required />
+            </label>
+            <div className="campaign-grid-3">
+              <label>
+                Highlight title (optional)
+                <input value={campaignHighlightTitle} onChange={(e) => setCampaignHighlightTitle(e.target.value)} placeholder="Limited Kombu Honey Batch" maxLength={120} />
+              </label>
+              <label>
+                Offer code (optional)
+                <input value={campaignOfferCode} onChange={(e) => setCampaignOfferCode(e.target.value)} placeholder="HIVE10" maxLength={40} />
+              </label>
+              <label>
+                CTA button label
+                <input value={campaignCtaLabel} onChange={(e) => setCampaignCtaLabel(e.target.value)} placeholder="Shop The Bee Basket" maxLength={60} />
+              </label>
+            </div>
+            <div className="campaign-grid-2">
+              <label>
+                Highlight details (optional)
+                <input value={campaignHighlightBody} onChange={(e) => setCampaignHighlightBody(e.target.value)} placeholder="Small-batch 250g & 500g jars now back in stock." maxLength={600} />
+              </label>
+              <label>
+                CTA URL (optional, defaults to /#/shop)
+                <input type="url" value={campaignCtaUrl} onChange={(e) => setCampaignCtaUrl(e.target.value)} placeholder="https://thebeebasket.in/#/shop" maxLength={500} />
+              </label>
+            </div>
+            <div className="campaign-send-row">
+              <label className="campaign-test-label">
+                Test email address (optional)
+                <input type="email" value={campaignTestEmail} onChange={(e) => setCampaignTestEmail(e.target.value)} placeholder="you@example.com" />
+              </label>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={!canManage || campaignBusy}
+                onClick={() => void sendNewsletterCampaign('test')}
+              >
+                {campaignBusy ? 'Sending…' : 'Send test email'}
+              </button>
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={!canManage || campaignBusy || activeSubscriberCount === 0}
+              >
+                {campaignBusy ? 'Broadcasting…' : `Send to ${activeSubscriberCount} subscribers`}
+              </button>
+            </div>
+            {campaignError && <div className="source-note source-warning campaign-feedback" role="alert">{campaignError}</div>}
+            {campaignResult && <div className="source-note campaign-feedback" role="status">{campaignResult}</div>}
+          </form>
+        </details>
+      </section>
+    </>
   );
 }
 function Reviews({ onNotice }: { onNotice: (s: string) => void }) {
@@ -1969,10 +2711,13 @@ function Settings({ onNotice }: { onNotice: (s: string) => void }) {
 function AdminLogin({ onAuthenticated }: { onAuthenticated: (token: string) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true); setError('');
     try {
       const response = await fetch(`${apiBaseUrl}/auth/admin/login`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1993,7 +2738,26 @@ function AdminLogin({ onAuthenticated }: { onAuthenticated: (token: string) => v
         <h1>Welcome back.</h1>
         <p className="login-intro">Sign in to manage your local store preview.</p>
         <label>Email address<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required autoFocus /></label>
-        <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+        <label>
+          Password
+          <div className="password-field">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+            <button
+              type="button"
+              className="secondary-button"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword((value) => !value)}
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          </div>
+        </label>
         {error && <p className="login-error" role="alert">{error}</p>}
         <button className="primary-button login-submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <small>Local workspace only · Sessions expire after 12 hours.</small>

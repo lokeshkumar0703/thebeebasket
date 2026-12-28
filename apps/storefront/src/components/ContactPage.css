@@ -1,0 +1,326 @@
+.reach-page .co-header {
+  align-items: flex-end;
+}
+.reach-faq,
+.reach-jump {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--co-accent);
+}
+.reach-jump {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.reach-jump,
+.reach-mobile-faq {
+  display: none;
+}
+.reach-faq:hover,
+.reach-jump:hover,
+.reach-channel:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.reach-layout.co-layout {
+  grid-template-columns: minmax(0, 1.35fr) minmax(335px, 0.9fr);
+  align-items: stretch;
+}
+.reach-panel,
+.reach-direct,
+.reach-topics,
+.reach-fields {
+  min-width: 0;
+}
+.reach-panel h2,
+.reach-direct,
+.reach-fields textarea {
+  scroll-margin-top: 96px;
+}
+.reach-page .co-card-head {
+  margin-bottom: 20px;
+}
+.reach-page .co-card-head p {
+  line-height: 1.5;
+  font-size: 14px;
+}
+.reach-fields,
+.reach-topics {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.reach-fields {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.reach-topics legend {
+  padding: 0;
+  margin: 0 0 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.reach-topics > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.reach-topics label {
+  position: relative;
+  display: block;
+}
+.reach-topics input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.reach-topics span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  background: #fff;
+  border: 1px solid var(--co-border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.reach-topics input:checked + span {
+  background: #fff3d4;
+  box-shadow: inset 0 0 0 0.5px var(--co-accent);
+  border-color: var(--co-accent);
+}
+.reach-topics input:hover + span {
+  border-color: var(--co-accent);
+}
+.reach-topics input:focus-visible + span {
+  outline: 2px solid var(--co-accent);
+  outline-offset: 3px;
+}
+.reach-count {
+  font-weight: 400;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--co-brown-soft);
+}
+.reach-fields textarea {
+  min-width: 0;
+  resize: vertical;
+  min-height: 125px;
+  background: white;
+  color: inherit;
+  border: 1px solid #d9c5a0;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.reach-fields textarea:focus {
+  outline: 0;
+  border-color: #c68616;
+  box-shadow: 0 0 0 3px #f4b94257;
+}
+.reach-fields textarea[aria-invalid='true'] {
+  background: #fffafa;
+  border-color: #b53d2c;
+}
+.reach-fields .co-field-error {
+  font-size: 12px;
+}
+.reach-fields .co-error-banner {
+  margin: 0;
+}
+.reach-note {
+  text-align: center;
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--co-brown-soft);
+  line-height: 1.5;
+}
+.reach-direct .co-card-head {
+  margin-bottom: 0;
+}
+.reach-channel,
+.reach-address {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  padding: 16px 0;
+}
+.reach-channel {
+  border-bottom: 1px solid var(--co-border);
+}
+.reach-channel > .material-icons:first-child,
+.reach-address > .material-icons {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 40px;
+  background: #f9ebcb;
+  font-size: 20px;
+}
+.reach-channel > .material-icons:last-child {
+  font-size: 18px;
+  color: var(--co-accent);
+}
+.reach-channel:hover > .material-icons:first-child {
+  background: var(--co-gold);
+}
+.reach-direct small,
+.reach-direct strong {
+  display: block;
+}
+.reach-direct small {
+  font-size: 12px;
+  color: var(--co-brown-soft);
+  margin-bottom: 4px;
+}
+.reach-direct strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.reach-address {
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+  padding: 20px 0 0;
+}
+.reach-address address {
+  font-style: normal;
+  color: var(--co-brown-soft);
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 6px;
+}
+.reach-alternatives {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.reach-alternatives a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+.reach-success {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100%;
+  text-align: center;
+  gap: 16px;
+  padding-block: 32px;
+}
+.reach-success > .material-icons {
+  color: #467236;
+  font-size: 46px;
+}
+.reach-success h2 {
+  font-size: clamp(26px, 3vw, 34px);
+}
+.reach-success p {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--co-brown-soft);
+  font-size: 15px;
+}
+.reach-success details {
+  font-size: 13px;
+}
+.reach-success summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.reach-success .reach-alternatives {
+  justify-content: center;
+}
+@media (max-width: 1020px) {
+  .reach-channel,
+  .reach-address {
+    column-gap: 9px;
+  }
+  .reach-direct.co-summary-card {
+    padding-inline: 20px;
+  }
+  .reach-topics span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 860px) {
+  .reach-layout.co-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reach-page .co-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .reach-page .co-header .reach-faq {
+    display: none;
+  }
+  .reach-jump,
+  .reach-mobile-faq {
+    display: inline-flex;
+  }
+  .reach-mobile-faq {
+    margin-top: 10px;
+  }
+  .reach-direct.co-summary-card {
+    padding: clamp(16px, 4vw, 28px);
+  }
+  .reach-fields {
+    gap: 16px;
+  }
+  .reach-fields input,
+  .reach-fields textarea {
+    font-size: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .reach-panel h2,
+  .reach-direct,
+  .reach-fields textarea {
+    scroll-margin-top: 84px;
+  }
+}
+@media (max-width: 540px) {
+  .reach-topics > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reach-channel,
+  .reach-address {
+    padding-top: 14px;
+  }
+  .reach-panel .co-card-head {
+    margin-bottom: 16px;
+  }
+  .reach-fields textarea {
+    min-height: 134px;
+  }
+  .reach-direct strong {
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .reach-channel {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .reach-channel > .material-icons:last-child {
+    display: none;
+  }
+  .reach-channel > .material-icons:first-child {
+    height: 36px;
+  }
+}

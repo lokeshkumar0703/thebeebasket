@@ -81,6 +81,8 @@ They are outside the repository and access is restricted to the current Windows 
 ## Handoff documents
 
 - [project.md](project.md) — local Windows setup and startup guide
+- [HOSTING.md](HOSTING.md) — production hosting layout and setup guide (Plan 2A — Final, paused until authorized)
+- [deploy/README.md](deploy/README.md) — organized host setup folder (Cloudflare, Render, Supabase, UptimeRobot)
 - [PROJECT_SPEC.md](PROJECT_SPEC.md) — scope, architecture, current status and remaining work
 - [CHAT_MEMORY.md](CHAT_MEMORY.md) — concise continuation context
 - [HANDOFF_PROMPT.md](HANDOFF_PROMPT.md) — ready-to-paste prompt for a new chat

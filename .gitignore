@@ -17,3 +17,6 @@ coverage/
 /apps/storefront/src/main.tsx.before-beehero
 *.tsbuildinfo
 /output/pdf/*.pdf
+
+# Local audit evidence
+npm-audit-preview.json

@@ -2,7 +2,6 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 
 let prisma: PrismaClient | undefined;
-let connected = false;
 
 export function getPrismaClient() {
   if (!prisma) {
@@ -11,7 +10,7 @@ export function getPrismaClient() {
       throw new Error('DATABASE_URL is required to connect to PostgreSQL.');
     }
     prisma = new PrismaClient({
-      adapter: new PrismaPg({ connectionString }),
+      adapter: new PrismaPg({ connectionString, connectionTimeoutMillis: 5000 }),
     });
   }
   return prisma;
@@ -20,7 +19,7 @@ export function getPrismaClient() {
 export async function connectPostgres() {
   const client = getPrismaClient();
   await client.$connect();
-  connected = true;
+  await client.$queryRaw`SELECT 1`;
   return client;
 }
 
@@ -28,9 +27,13 @@ export async function disconnectPostgres() {
   if (!prisma) return;
   await prisma.$disconnect();
   prisma = undefined;
-  connected = false;
 }
 
-export function isPostgresConnected() {
-  return connected;
+export async function isPostgresConnected() {
+  try {
+    await getPrismaClient().$queryRaw`SELECT 1`;
+    return true;
+  } catch {
+    return false;
+  }
 }

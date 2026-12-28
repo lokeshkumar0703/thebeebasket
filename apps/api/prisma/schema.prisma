@@ -49,10 +49,37 @@ enum OrderStatus {
   shipped
   outForDelivery @map("out-for-delivery")
   delivered
+  cancelled
+}
+
+enum PaymentMethod {
+  cod // Historical records only; checkout accepts Razorpay.
+  razorpay
 }
 
 enum PaymentStatus {
+  codPending @map("cod-pending") // Historical records only.
   notConfigured @map("not-configured")
+  pending
+  paid
+  failed
+  refunded
+}
+
+enum ContactEnquiryStatus {
+  new
+  inProgress @map("in-progress")
+  resolved
+}
+
+enum NewsletterSource {
+  home
+  footer
+}
+
+enum NewsletterStatus {
+  subscribed
+  unsubscribed
 }
 
 model Product {
@@ -74,7 +101,7 @@ model ProductVariant {
   id                String   @id
   productId         String
   product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  sku               String   @db.VarChar(60)
+  sku               String   @unique @db.VarChar(60)
   packSize          PackSize
   price             Decimal  @db.Decimal(12, 2)
   mrp               Decimal  @db.Decimal(12, 2)
@@ -117,13 +144,38 @@ model Customer {
   accountType      AccountType @default(guest)
   passwordHash     String?
   googleSubject    String?     @unique
-  sessionTokenHash String?     @unique
-  sessionExpiresAt DateTime?   @db.Timestamptz(3)
-  createdAt        DateTime    @db.Timestamptz(3)
+  sessionTokenHash       String?     @unique
+  sessionExpiresAt       DateTime?   @db.Timestamptz(3)
+  passwordResetTokenHash String?     @unique
+  passwordResetExpiresAt DateTime?   @db.Timestamptz(3)
+  createdAt              DateTime    @db.Timestamptz(3)
   updatedAt        DateTime    @updatedAt @db.Timestamptz(3)
   orders           Order[]
+  addresses        CustomerAddress[]
 
   @@index([email])
+}
+
+model CustomerAddress {
+  id          String   @id
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  label       String   @default("Home") @db.VarChar(40)
+  fullName    String   @db.VarChar(100)
+  phone       String   @db.VarChar(18)
+  line1       String   @db.VarChar(180)
+  line2       String?  @db.VarChar(180)
+  landmark    String?  @db.VarChar(180)
+  city        String   @db.VarChar(100)
+  state       String   @db.VarChar(100)
+  postalCode  String   @db.VarChar(10)
+  countryCode String   @default("IN") @db.Char(2)
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([customerId, isDefault])
+  @@index([customerId, createdAt])
 }
 
 model Order {
@@ -134,16 +186,22 @@ model Order {
   customer            Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   customerName        String             @db.VarChar(100)
   customerEmail       String?
-  customerPhone       String             @db.VarChar(18)
-  shippingLine1       String             @db.VarChar(180)
-  shippingLine2       String?            @db.VarChar(180)
-  shippingCity        String             @db.VarChar(100)
+  customerPhone         String             @db.VarChar(18)
+  shippingRecipientName String?            @db.VarChar(100)
+  shippingLine1         String             @db.VarChar(180)
+  shippingLine2         String?            @db.VarChar(180)
+  shippingLandmark      String?            @db.VarChar(180)
+  shippingCity          String             @db.VarChar(100)
   shippingState       String             @db.VarChar(100)
   shippingPostalCode  String             @db.VarChar(10)
   shippingCountryCode String             @default("IN") @db.Char(2)
   subtotal            Decimal            @db.Decimal(12, 2)
   currency            String             @default("INR") @db.Char(3)
+  paymentMethod       PaymentMethod      @default(razorpay)
   paymentStatus       PaymentStatus      @default(notConfigured)
+  razorpayOrderId     String?            @unique
+  razorpayPaymentId   String?            @unique
+  paymentExpiresAt    DateTime?          @db.Timestamptz(3)
   status              OrderStatus
   courierName         String?            @db.VarChar(100)
   trackingNumber      String?            @db.VarChar(100)
@@ -153,9 +211,13 @@ model Order {
   lines               OrderLine[]
   statusHistory       OrderStatusEvent[]
   inventoryMovements  InventoryMovement[]
+  refunds             PaymentRefund[]
+  checkoutFingerprint String?
+  paymentReview       String?
 
   @@index([customerId, createdAt])
   @@index([createdAt])
+  @@index([paymentStatus, paymentExpiresAt])
 }
 
 model OrderLine {
@@ -185,4 +247,78 @@ model OrderStatusEvent {
   position   Int
 
   @@unique([orderId, position])
+}
+
+model ContactEnquiry {
+  id        String               @id
+  name      String               @db.VarChar(100)
+  email     String               @db.VarChar(254)
+  message   String               @db.VarChar(3000)
+  status    ContactEnquiryStatus @default(new)
+  adminNote String?              @db.VarChar(500)
+  createdAt DateTime             @db.Timestamptz(3)
+  updatedAt DateTime             @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+}
+
+model NewsletterSubscriber {
+  id        String           @id
+  email     String           @unique @db.VarChar(254)
+  source    NewsletterSource @default(home)
+  status    NewsletterStatus @default(subscribed)
+  createdAt DateTime         @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+}
+
+model WelcomeEmail {
+  id          String    @id
+  kind        String
+  ownerId     String
+  email       String
+  name        String?
+  status      String    @default("pending")
+  attempts    Int       @default(0)
+  nextAttempt DateTime  @default(now()) @db.Timestamptz(3)
+  firstTry    DateTime? @db.Timestamptz(3)
+  acceptedAt  DateTime? @db.Timestamptz(3)
+  providerId  String?
+  lastError   String?
+
+  @@index([status, nextAttempt])
+}
+
+model PaymentRefund {
+  id String @id
+  orderId String
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  paymentId String
+  amountPaise Int
+  status String @default("queued")
+  providerId String? @unique
+  requestKey String @unique
+  reason String
+  actor String
+  bankReference String?
+  lastError String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  @@index([status, updatedAt])
+  @@index([orderId])
+}
+
+model PaymentWebhook {
+  id String @id
+  digest String
+  event String
+  paymentId String?
+  orderId String?
+  refundId String?
+  status String @default("pending")
+  attempts Int @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  @@index([status, updatedAt])
 }
