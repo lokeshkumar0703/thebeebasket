@@ -5,6 +5,9 @@ export const honeyCategorySchema = z.enum([
   'hill-honey',
   'multifloral-honey',
   'kombu-honey',
+  'natural-honey',
+  'forest-honey',
+  'honey-comb',
 ]);
 export const packSizeSchema = z.enum(['250g', '500g', '1kg']);
 export const productVisibilitySchema = z.enum([

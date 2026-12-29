@@ -23,12 +23,18 @@ const categoryToPrisma: Record<HoneyCategory, PrismaHoneyCategory> = {
   'hill-honey': 'hillHoney',
   'multifloral-honey': 'multifloralHoney',
   'kombu-honey': 'kombuHoney',
+  'natural-honey': 'naturalHoney',
+  'forest-honey': 'forestHoney',
+  'honey-comb': 'honeyComb',
 };
 const categoryFromPrisma: Partial<Record<PrismaHoneyCategory, HoneyCategory>> = {
   rawHoney: 'raw-honey',
   hillHoney: 'hill-honey',
   multifloralHoney: 'multifloral-honey',
   kombuHoney: 'kombu-honey',
+  naturalHoney: 'natural-honey',
+  forestHoney: 'forest-honey',
+  honeyComb: 'honey-comb',
 };
 const packSizeToPrisma: Record<PackSize, PrismaPackSize> = {
   '250g': 'g250',
@@ -56,7 +62,8 @@ const movementTypeFromPrisma: Record<PrismaMovementType, InventoryMovementType> 
 };
 export class StockConflict extends Error {}
 
-export const hiddenProductIds = ['natural-honey', 'forest-honey', 'honey-comb'];
+// Product visibility is controlled by the database publication status.
+export const hiddenProductIds: string[] = [];
 
 type ProductWithVariants = Prisma.ProductGetPayload<{
   include: { variants: { orderBy: { packSize: 'asc' } } };
@@ -81,7 +88,7 @@ function mapVariant(variant: ProductWithVariants['variants'][number]) {
 
 function mapProduct(product: ProductWithVariants): CatalogProduct {
   const category = categoryFromPrisma[product.category];
-  if (!category) throw new StockConflict('Archived legacy product categories are not part of the active catalog.');
+  if (!category) throw new StockConflict('Unrecognized product category.');
   return {
     id: product.id,
     name: product.name,

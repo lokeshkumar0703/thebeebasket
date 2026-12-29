@@ -26,6 +26,11 @@ const categories: { id: HoneyCategory; name: string; description: string }[] = [
     description: 'Kombu honey from Madurai.',
   },
 ];
+categories.push(
+  { id: 'natural-honey', name: 'Natural Honey', description: 'Natural honey selection.' },
+  { id: 'forest-honey', name: 'Forest Honey', description: 'Forest honey selection.' },
+  { id: 'honey-comb', name: 'Honey Comb', description: 'Honey comb selection.' },
+);
 const sizes: PackSize[] = ['250g', '500g', '1kg'];
 const previewItems = [
   {

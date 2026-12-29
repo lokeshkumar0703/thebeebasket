@@ -153,6 +153,9 @@ const categoryNames: Record<HoneyCategory, string> = {
   'hill-honey': 'Hill Honey',
   'multifloral-honey': 'Multifloral Honey',
   'kombu-honey': 'Kombu Honey',
+  'natural-honey': 'Natural Honey',
+  'forest-honey': 'Forest Honey',
+  'honey-comb': 'Honey Comb',
 };
 const packLabels: Record<PackSize, string> = {
   '250g': '250 g',

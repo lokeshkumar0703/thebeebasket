@@ -147,6 +147,9 @@ const categoryDisplay: Record<CatalogProduct['category'], { label: string; badge
   'hill-honey': { label: 'Hill honey', badge: 'HILL HONEY', icon: '🌄', tone: 'forest' },
   'multifloral-honey': { label: 'Multifloral honey', badge: 'MULTIFLORAL HONEY', icon: '🌼', tone: 'natural' },
   'kombu-honey': { label: 'Kombu honey', badge: 'KOMBU HONEY', icon: '🍯', tone: 'comb' },
+  'natural-honey': { label: 'Natural honey', badge: 'NATURAL HONEY', icon: '', tone: 'natural' },
+  'forest-honey': { label: 'Forest honey', badge: 'FOREST HONEY', icon: '', tone: 'forest' },
+  'honey-comb': { label: 'Honey comb', badge: 'HONEY COMB', icon: '', tone: 'comb' },
 };
 
 function fromCatalogProduct(item: CatalogProduct): Product {

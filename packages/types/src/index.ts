@@ -4,7 +4,10 @@ export type HoneyCategory =
   | 'raw-honey'
   | 'hill-honey'
   | 'multifloral-honey'
-  | 'kombu-honey';
+  | 'kombu-honey'
+  | 'natural-honey'
+  | 'forest-honey'
+  | 'honey-comb';
 export type PackSize = '250g' | '500g' | '1kg';
 export type ProductVisibility = 'draft' | 'published' | 'archived';
 
